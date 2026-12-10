@@ -32,6 +32,24 @@ namespace WinDynamicDesktop
         private static readonly Func<string, string> _ = Localization.GetTranslation;
         public static IntPtr taskbarHandle = IntPtr.Zero;
 
+        public static string GetThemePath(string themeId)
+        {
+            if (string.IsNullOrWhiteSpace(themeId) || themeId.Trim('.').Length == 0 ||
+                themeId.IndexOfAny(Path.GetInvalidFileNameChars()) != -1 || Path.IsPathRooted(themeId))
+            {
+                return null;
+            }
+
+            string themesDir = Path.GetFullPath("themes");
+            string themePath = Path.GetFullPath(Path.Combine(themesDir, themeId));
+            if (!string.Equals(Path.GetDirectoryName(themePath), themesDir, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return Path.Combine("themes", themeId);
+        }
+
         public static ThemeResult TryLoad(string themeId)
         {
             string jsonPath = Path.Combine("themes", themeId, "theme.json");
@@ -112,7 +130,12 @@ namespace WinDynamicDesktop
                 return new ThemeResult(new FailedToFindLocation(themeId, zipPath));
             }
 
-            string themePath = Path.Combine("themes", themeId);
+            string themePath = GetThemePath(themeId);
+            if (themePath == null)
+            {
+                return new ThemeResult(new InvalidThemeName(themeId));
+            }
+
             Directory.CreateDirectory(themePath);
 
             try
@@ -164,7 +187,12 @@ namespace WinDynamicDesktop
                 return new ThemeResult(new FailedToFindLocation(themeId, jsonPath));
             }
 
-            string themePath = Path.Combine("themes", themeId);
+            string themePath = GetThemePath(themeId);
+            if (themePath == null)
+            {
+                return new ThemeResult(new InvalidThemeName(themeId));
+            }
+
             Directory.CreateDirectory(themePath);
             File.Copy(jsonPath, Path.Combine(themePath, "theme.json"), true);
 
@@ -200,8 +228,12 @@ namespace WinDynamicDesktop
             {
                 try
                 {
-                    System.Threading.Thread.Sleep(100);  // Wait for folder to free up
-                    Directory.Delete(Path.Combine("themes", error.themeId), true);
+                    string themePath = GetThemePath(error.themeId);
+                    if (themePath != null)
+                    {
+                        System.Threading.Thread.Sleep(100);  // Wait for folder to free up
+                        Directory.Delete(themePath, true);
+                    }
                 }
                 catch { /* Do nothing */ }
             });

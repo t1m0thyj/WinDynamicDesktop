@@ -59,6 +59,14 @@ namespace WinDynamicDesktop
         }
     }
 
+    class InvalidThemeName : ThemeError
+    {
+        public InvalidThemeName(string themeId) : base(themeId)
+        {
+            errorMsg = _("Theme file name is invalid");
+        }
+    }
+
     class InvalidThemeJSON : ThemeError
     {
         public InvalidThemeJSON(string themeId, string message) : base(themeId)
